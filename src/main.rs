@@ -230,7 +230,7 @@ struct Ui {
     meter: gtk::Box,
     timer: gtk::Label,
     controls: gtk::Box,
-    playbar: gtk::CenterBox,
+    playbar: gtk::Box,
     play_btn: gtk::Button,
     seek: gtk::Scale,
     ptime: gtk::Label,
@@ -429,10 +429,14 @@ fn build(app: &gtk::Application) -> U {
     // Playback bar
     let back_btn = button("← Cámara", "Volver a la cámara (Esc)");
     let play_btn = button("Reproducir", "Reproducir o pausar (espacio)");
+    // Same width for "Reproducir" and "Pausa", so toggling does not shift the bar.
+    if let Some(l) = play_btn.child().and_downcast::<gtk::Label>() {
+        l.set_width_chars(10);
+    }
     let seek = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.001);
     seek.set_draw_value(false);
     seek.set_hexpand(true);
-    seek.set_size_request(200, -1);
+    seek.set_size_request(80, -1);
     let ptime = gtk::Label::new(Some("00:00 / 00:00"));
     ptime.add_css_class("timer");
     let reveal_btn = button("Mostrar en carpeta", "Abrir la carpeta con el archivo seleccionado");
@@ -443,17 +447,20 @@ fn build(app: &gtk::Application) -> U {
     let pc = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     pc.append(&seek);
     pc.append(&ptime);
-    pc.set_size_request(300, -1);
+    pc.set_size_request(160, -1);
     pc.set_margin_start(16);
     pc.set_margin_end(16);
     let pr = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     pr.append(&reveal_btn);
     pr.append(&trash_btn);
-    let playbar = gtk::CenterBox::new();
+    // A plain box, not a CenterBox: centring makes the minimum width twice the
+    // widest side, wider than a niri column, so the window grew.
+    let playbar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     playbar.add_css_class("controls");
-    playbar.set_start_widget(Some(&pl));
-    playbar.set_center_widget(Some(&pc));
-    playbar.set_end_widget(Some(&pr));
+    pc.set_hexpand(true);
+    playbar.append(&pl);
+    playbar.append(&pc);
+    playbar.append(&pr);
     playbar.set_visible(false);
 
     // Filmstrip
