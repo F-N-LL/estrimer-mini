@@ -226,9 +226,9 @@ fn voice_chain() -> &'static str {
         return "";
     }
     "audioresample ! audio/x-raw,format=S16LE,rate=48000,channels=1 \
-     ! webrtcdsp echo-cancel=false noise-suppression-level=high high-pass-filter=true \
+     ! webrtcdsp echo-cancel=false noise-suppression-level=very-high high-pass-filter=true \
        gain-control=true gain-control-mode=adaptive-digital target-level-dbfs=3 \
-       compression-gain-db=12 limiter=true ! audioconvert ! "
+       compression-gain-db=9 limiter=true ! audioconvert ! "
 }
 
 /// Peak level (0..1) from a `level` element message.
