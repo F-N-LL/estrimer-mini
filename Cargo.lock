@@ -79,6 +79,7 @@ dependencies = [
  "gstreamer-video",
  "gtk4",
  "gtk4-layer-shell",
+ "libc",
 ]
 
 [[package]]

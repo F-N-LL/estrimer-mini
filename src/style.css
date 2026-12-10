@@ -127,3 +127,8 @@ scrollbar slider { min-height: 4px; min-width: 4px; border-radius: 0; background
 /* Zoom ×2 on the floating camera: GTK scales the picture around its centre;
    the frame clips it, so it shows the middle of the shot. */
 .float-frame picture.zoom2 { transform: scale(2); }
+
+/* Camera settings: the button stays black while its panel is open. */
+menubutton > button:checked, menubutton > button:checked:hover { background: var(--fg); color: var(--bg); }
+menubutton > button arrow { -gtk-icon-size: 10px; }
+.cam-settings { padding: 12px 14px; }

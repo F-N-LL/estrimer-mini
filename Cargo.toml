@@ -11,6 +11,7 @@ gst = { version = "0.25.4", package = "gstreamer" }
 gst_video = { version = "0.25.4", package = "gstreamer-video" }
 gtk = { version = "0.11.5", package = "gtk4", features = ["v4_20"] }
 gtk4-layer-shell = "0.9.0"
+libc = "0.2"
 
 [profile.release]
 lto = true

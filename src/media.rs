@@ -334,3 +334,107 @@ impl ScreenRec {
         self.tmp
     }
 }
+
+/* ---------- camera picture controls (V4L2) ---------- */
+
+const BRIGHTNESS: u32 = 0x0098_0900;
+const CONTRAST: u32 = 0x0098_0901;
+const SATURATION: u32 = 0x0098_0902;
+pub const EXPOSURE: u32 = 0x009a_0902;
+const AUTO_EXPOSURE: u32 = 0x009a_0901;
+const AUTO_EXPOSURE_MANUAL: i32 = 1;
+/// Longer than 1/30 s (in 100 µs units) would drop the frame rate.
+const EXPOSURE_MAX: i32 = 333;
+
+const VIDIOC_G_CTRL: u64 = 0xc008_561b;
+const VIDIOC_S_CTRL: u64 = 0xc008_561c;
+const VIDIOC_QUERYCTRL: u64 = 0xc044_5624;
+const CTRL_FLAG_DISABLED: u32 = 0x0001;
+
+#[repr(C)]
+struct QueryCtrl {
+    id: u32,
+    kind: u32,
+    name: [u8; 32],
+    minimum: i32,
+    maximum: i32,
+    step: i32,
+    default_value: i32,
+    flags: u32,
+    reserved: [u32; 2],
+}
+
+#[repr(C)]
+struct Control {
+    id: u32,
+    value: i32,
+}
+
+pub struct Ctrl {
+    pub id: u32,
+    pub label: &'static str,
+    pub min: i32,
+    pub max: i32,
+    pub step: i32,
+    pub default: i32,
+    pub value: i32,
+}
+
+fn open_dev(path: &str) -> Option<std::fs::File> {
+    if path == TEST_CAMERA {
+        return None;
+    }
+    std::fs::OpenOptions::new().read(true).write(true).open(path).ok()
+}
+
+fn ioctl<T>(f: &std::fs::File, req: u64, arg: &mut T) -> bool {
+    use std::os::fd::AsRawFd;
+    // SAFETY: `arg` is the #[repr(C)] struct the request expects and outlives the call.
+    unsafe { libc::ioctl(f.as_raw_fd(), req as _, arg as *mut T) == 0 }
+}
+
+fn query(f: &std::fs::File, id: u32) -> Option<QueryCtrl> {
+    // SAFETY: an all-zero QueryCtrl is a valid value (plain integers).
+    let mut q: QueryCtrl = unsafe { std::mem::zeroed() };
+    q.id = id;
+    (ioctl(f, VIDIOC_QUERYCTRL, &mut q) && q.flags & CTRL_FLAG_DISABLED == 0).then_some(q)
+}
+
+fn write_ctrl(f: &std::fs::File, id: u32, value: i32) -> bool {
+    ioctl(f, VIDIOC_S_CTRL, &mut Control { id, value })
+}
+
+/// Brightness, contrast, saturation and exposure, for those the camera has.
+/// Set straight on the sensor, so they cost nothing per frame.
+pub fn controls(path: &str) -> Vec<Ctrl> {
+    let Some(f) = open_dev(path) else { return Vec::new() };
+    [(BRIGHTNESS, "Brillo"), (CONTRAST, "Contraste"), (SATURATION, "Saturación"), (EXPOSURE, "Exposición")]
+        .into_iter()
+        .filter_map(|(id, label)| {
+            let q = query(&f, id)?;
+            let mut c = Control { id, value: q.default_value };
+            ioctl(&f, VIDIOC_G_CTRL, &mut c);
+            let max = if id == EXPOSURE { q.maximum.min(EXPOSURE_MAX).max(q.minimum) } else { q.maximum };
+            Some(Ctrl { id, label, min: q.minimum, max, step: q.step.max(1), default: q.default_value, value: c.value.clamp(q.minimum, max) })
+        })
+        .collect()
+}
+
+/// Sets a control; exposure first switches the camera to manual exposure.
+pub fn set_control(path: &str, id: u32, value: i32) {
+    if let Some(f) = open_dev(path) {
+        if id == EXPOSURE {
+            write_ctrl(&f, AUTO_EXPOSURE, AUTO_EXPOSURE_MANUAL);
+        }
+        write_ctrl(&f, id, value);
+    }
+}
+
+/// Back to the camera's default (automatic) exposure.
+pub fn auto_exposure(path: &str) {
+    if let Some(f) = open_dev(path) {
+        if let Some(q) = query(&f, AUTO_EXPOSURE) {
+            write_ctrl(&f, AUTO_EXPOSURE, q.default_value);
+        }
+    }
+}

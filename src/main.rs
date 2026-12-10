@@ -38,6 +38,8 @@ struct Prefs {
     float_zoom: u8,
     float_x: i32,
     float_y: i32,
+    /// Camera controls the user changed (V4L2 id, value); an exposure entry means manual exposure.
+    ctrls: Vec<(u32, i32)>,
 }
 
 fn prefs_path() -> PathBuf {
@@ -59,6 +61,7 @@ impl Prefs {
             float_zoom: 1,
             float_x: -1,
             float_y: -1,
+            ctrls: Vec::new(),
         };
         let text = std::fs::read_to_string(prefs_path()).unwrap_or_default();
         for line in text.lines() {
@@ -77,6 +80,13 @@ impl Prefs {
                 "float_zoom" => p.float_zoom = if v == "2" { 2 } else { 1 },
                 "float_x" => p.float_x = v.parse().unwrap_or(-1),
                 "float_y" => p.float_y = v.parse().unwrap_or(-1),
+                "ctrls" => {
+                    p.ctrls = v
+                        .split(',')
+                        .filter_map(|kv| kv.split_once(':'))
+                        .filter_map(|(k, v)| Some((k.parse().ok()?, v.parse().ok()?)))
+                        .collect()
+                }
                 _ => {}
             }
         }
@@ -87,9 +97,10 @@ impl Prefs {
         let b = |x: bool| if x { "1" } else { "0" };
         let mode = match self.mode { Mode::Video => "video", Mode::Photo => "photo", Mode::Screen => "screen" };
         let text = format!(
-            "cam={}\nmic={}\nres={}\nmirror={}\ncountdown={}\nmic_on={}\nmode={}\nfloat_on={}\nfloat_size={}\nfloat_zoom={}\nfloat_x={}\nfloat_y={}\n",
+            "cam={}\nmic={}\nres={}\nmirror={}\ncountdown={}\nmic_on={}\nmode={}\nfloat_on={}\nfloat_size={}\nfloat_zoom={}\nfloat_x={}\nfloat_y={}\nctrls={}\n",
             self.cam, self.mic, self.res, b(self.mirror), b(self.countdown), b(self.mic_on), mode,
-            b(self.float_on), self.float_size, self.float_zoom, self.float_x, self.float_y
+            b(self.float_on), self.float_size, self.float_zoom, self.float_x, self.float_y,
+            self.ctrls.iter().map(|(k, v)| format!("{k}:{v}")).collect::<Vec<_>>().join(",")
         );
         let path = prefs_path();
         let _ = std::fs::create_dir_all(path.parent().unwrap());
@@ -227,6 +238,8 @@ struct Ui {
     count_btn: gtk::Button,
     mic_btn: gtk::Button,
     float_btn: gtk::Button,
+    cam_set_btn: gtk::MenuButton,
+    cam_set: gtk::Box,
     meter: gtk::Box,
     timer: gtk::Label,
     controls: gtk::Box,
@@ -418,7 +431,19 @@ fn build(app: &gtk::Application) -> U {
     top.set_end_widget(Some(&toggles));
     shutter.set_margin_start(16);
     shutter.set_margin_end(16);
-    let devices = row(&[cam_dd.upcast_ref(), mic_dd.upcast_ref(), res_dd.upcast_ref()]);
+    // Camera picture settings in a popover, so the window keeps its size.
+    let cam_set = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    cam_set.add_css_class("cam-settings");
+    let cam_pop = gtk::Popover::new();
+    cam_pop.set_has_arrow(false);
+    cam_pop.set_position(gtk::PositionType::Top);
+    cam_pop.set_child(Some(&cam_set));
+    let cam_set_btn = gtk::MenuButton::new();
+    cam_set_btn.set_label("Ajustes");
+    cam_set_btn.set_tooltip_text(Some("Ajustes de la cámara: brillo, contraste, saturación y exposición (A)"));
+    cam_set_btn.set_valign(gtk::Align::Center);
+    cam_set_btn.set_popover(Some(&cam_pop));
+    let devices = row(&[cam_dd.upcast_ref(), cam_set_btn.upcast_ref(), mic_dd.upcast_ref(), res_dd.upcast_ref()]);
     devices.set_hexpand(true);
     let bottom = row(&[devices.upcast_ref(), meter.upcast_ref(), timer.upcast_ref()]);
     let controls = gtk::Box::new(gtk::Orientation::Vertical, 8);
@@ -552,6 +577,8 @@ fn build(app: &gtk::Application) -> U {
         count_btn,
         mic_btn,
         float_btn,
+        cam_set_btn,
+        cam_set,
         meter,
         timer,
         controls,
@@ -695,10 +722,105 @@ fn start_camera(u: &U, record_to: Option<&Path>) -> bool {
         return false;
     }
     show_message(u, None);
-    let mut st = u.st.borrow_mut();
-    st.cam_watch = watch.ok();
-    st.cam = Some(cam);
+    {
+        let mut st = u.st.borrow_mut();
+        st.cam_watch = watch.ok();
+        st.cam = Some(cam);
+    }
+    apply_cam_settings(u);
     true
+}
+
+/* ---------- camera picture settings ---------- */
+
+/// Puts the saved controls back on the camera and rebuilds the panel.
+fn apply_cam_settings(u: &U) {
+    let (path, ctrls) = {
+        let st = u.st.borrow();
+        (st.prefs.cam.clone(), st.prefs.ctrls.clone())
+    };
+    for (id, v) in ctrls {
+        media::set_control(&path, id, v);
+    }
+    fill_cam_settings(u);
+}
+
+fn remember_ctrl(u: &U, id: u32, value: Option<i32>) {
+    let mut st = u.st.borrow_mut();
+    st.prefs.ctrls.retain(|(k, _)| *k != id);
+    if let Some(v) = value {
+        st.prefs.ctrls.push((id, v));
+    }
+    st.prefs.save();
+}
+
+fn fill_cam_settings(u: &U) {
+    while let Some(c) = u.cam_set.first_child() {
+        u.cam_set.remove(&c);
+    }
+    let (path, manual_exposure) = {
+        let st = u.st.borrow();
+        (st.prefs.cam.clone(), st.prefs.ctrls.iter().any(|(k, _)| *k == media::EXPOSURE))
+    };
+    let ctrls = media::controls(&path);
+    u.cam_set_btn.set_sensitive(!ctrls.is_empty());
+    let grid = gtk::Grid::new();
+    grid.set_row_spacing(8);
+    grid.set_column_spacing(10);
+    for (i, c) in ctrls.iter().enumerate() {
+        let label = gtk::Label::new(Some(c.label));
+        label.set_xalign(0.0);
+        let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, c.min as f64, c.max as f64, c.step as f64);
+        scale.set_draw_value(false);
+        scale.set_size_request(200, -1);
+        scale.set_value(c.value as f64);
+        grid.attach(&label, 0, i as i32, 1, 1);
+        grid.attach(&scale, 1, i as i32, 1, 1);
+        let auto = (c.id == media::EXPOSURE).then(|| {
+            let b = button("Auto", "Exposición automática");
+            set_on(&b, !manual_exposure);
+            grid.attach(&b, 2, i as i32, 1, 1);
+            let (weak, path) = (Rc::downgrade(u), path.clone());
+            b.connect_clicked(move |b| {
+                let Some(u) = weak.upgrade() else { return };
+                media::auto_exposure(&path);
+                remember_ctrl(&u, media::EXPOSURE, None);
+                set_on(b, true);
+            });
+            b
+        });
+        let (weak, path, id) = (Rc::downgrade(u), path.clone(), c.id);
+        scale.connect_value_changed(move |s| {
+            let Some(u) = weak.upgrade() else { return };
+            let v = s.value().round() as i32;
+            media::set_control(&path, id, v);
+            remember_ctrl(&u, id, Some(v));
+            if let Some(b) = &auto {
+                set_on(b, false);
+            }
+        });
+    }
+    u.cam_set.append(&grid);
+    let reset = button("Restablecer", "Volver a los valores de fábrica de la cámara");
+    reset.set_halign(gtk::Align::End);
+    let weak = Rc::downgrade(u);
+    reset.connect_clicked(move |_| {
+        let Some(u) = weak.upgrade() else { return };
+        let path = u.st.borrow().prefs.cam.clone();
+        for c in media::controls(&path) {
+            if c.id != media::EXPOSURE {
+                media::set_control(&path, c.id, c.default);
+            }
+        }
+        media::auto_exposure(&path);
+        {
+            let mut st = u.st.borrow_mut();
+            st.prefs.ctrls.clear();
+            st.prefs.save();
+        }
+        fill_cam_settings(&u);
+    });
+    u.cam_set.append(&reset);
 }
 
 fn on_cam_message(u: &U, msg: &gst::Message) {
@@ -1463,6 +1585,11 @@ fn wire(u: &U, back_btn: gtk::Button, reveal_btn: gtk::Button, trash_btn: gtk::B
                 gdk::Key::t | gdk::Key::T => u.count_btn.emit_clicked(),
                 gdk::Key::m | gdk::Key::M => u.mic_btn.emit_clicked(),
                 gdk::Key::c | gdk::Key::C => u.float_btn.emit_clicked(),
+                gdk::Key::a | gdk::Key::A => {
+                    if u.cam_set_btn.is_sensitive() {
+                        u.cam_set_btn.popup()
+                    }
+                }
                 gdk::Key::f | gdk::Key::F => {
                     let next = match u.st.borrow().prefs.mode { Mode::Video => Mode::Photo, Mode::Photo => Mode::Screen, Mode::Screen => Mode::Video };
                     set_mode(&u, next);
@@ -1609,7 +1736,9 @@ fn main() -> glib::ExitCode {
             place_float(&u);
             u.float_win.set_visible(true);
         }
-        start_camera(&u, None);
+        if !start_camera(&u, None) || u.st.borrow().cam.is_none() {
+            apply_cam_settings(&u);
+        }
         refresh(&u);
         *ui.borrow_mut() = Some(u);
     });
