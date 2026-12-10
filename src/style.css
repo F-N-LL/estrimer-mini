@@ -1,0 +1,129 @@
+/* Macintosh Retro: the palette of config/waybar/colors-{light,dark}.css.
+   The .dark class follows the system colour scheme (darkman). */
+.grab {
+  --bg: #ffffff; --fg: #000000; --dim: #555555; --hair: #000000;
+  --hover: #e4e4e4; --pressed: #c0c0c0; --rec: #b00000;
+  --shadow: rgba(0, 0, 0, 0.85);
+}
+.grab.dark {
+  --bg: #000000; --fg: #ffffff; --dim: #b0b0b0; --hair: #ffffff;
+  --hover: #262626; --pressed: #404040; --rec: #ff6b6b;
+  --shadow: rgba(0, 0, 0, 0);
+}
+.grab, .grab * {
+  font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+  font-size: 13px;
+  -gtk-icon-shadow: none;
+  text-shadow: none;
+}
+window.grab { background: var(--bg); color: var(--fg); }
+window.grab.csd { box-shadow: none; border-radius: 0; margin: 0; outline: none; }
+window.grab.float { background: transparent; }
+
+/* Title bar: pinstripes either side of the name, like a classic Mac window. */
+.titlebar { min-height: 26px; padding: 0 8px; border-bottom: 1px solid var(--hair); background: var(--bg); }
+.titlebar .stripes {
+  min-height: 11px;
+  background-image: repeating-linear-gradient(to bottom, var(--fg) 0px, var(--fg) 1px, transparent 1px, transparent 2px);
+}
+.titlebar label { font-weight: bold; margin: 0 10px; color: var(--fg); }
+
+/* Stage */
+.stage { padding: 14px 16px 10px; }
+.screen {
+  background: #000000; border: 1px solid var(--hair); box-shadow: 4px 4px 0 var(--shadow);
+}
+.badge {
+  margin: 10px; padding: 3px 8px; background: #000000; color: #ffffff; border: 1px solid #ffffff; font-weight: bold;
+}
+.badge .dot { min-width: 10px; min-height: 10px; border-radius: 50%; background: #ff3b30; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.countdown {
+  min-width: 150px; min-height: 150px; font-size: 96px; font-weight: bold;
+  background: #ffffff; color: #000000; border: 2px solid #000000; box-shadow: 6px 6px 0 #000000;
+}
+.flash { background: #ffffff; opacity: 0; transition: opacity 450ms ease-out; }
+.flash.go { opacity: 0.95; transition: none; }
+.message { color: #ffffff; }
+
+/* Controls */
+.controls { padding: 6px 16px 12px; }
+button, dropdown > button {
+  min-height: 26px; padding: 0 10px; background: var(--bg); color: var(--fg);
+  border: 1px solid var(--hair); border-radius: 0; box-shadow: none; outline: none;
+  background-image: none;
+}
+button:hover, dropdown > button:hover { background: var(--hover); }
+button:active, dropdown > button:active { background: var(--pressed); }
+button.on, button.on:hover { background: var(--fg); color: var(--bg); }
+button:focus-visible, dropdown > button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+button:disabled, dropdown > button:disabled { opacity: 0.4; }
+dropdown > button arrow { color: var(--fg); -gtk-icon-size: 10px; }
+.mode button:not(:first-child) { border-left-width: 0; }
+
+popover > contents {
+  background: var(--bg); color: var(--fg); border: 1px solid var(--hair); border-radius: 0;
+  box-shadow: 4px 4px 0 var(--shadow); padding: 0;
+}
+popover > arrow { background: none; border: none; }
+popover listview, popover list { background: var(--bg); }
+popover listview > row, popover list > row { border-radius: 0; padding: 4px 10px; color: var(--fg); }
+popover listview > row:hover, popover listview > row:selected { background: var(--fg); color: var(--bg); }
+popover listview > row:selected image, popover listview > row:hover image { color: var(--bg); }
+
+.shutter {
+  min-width: 58px; min-height: 58px; padding: 0; border-radius: 50%; border: 2px solid var(--hair);
+  background: var(--bg); box-shadow: 3px 3px 0 var(--shadow);
+}
+.shutter:hover { background: var(--bg); }
+.shutter:active { box-shadow: 1px 1px 0 var(--shadow); margin: 2px 0 0 2px; }
+.shutter .dot { min-width: 40px; min-height: 40px; border-radius: 50%; background: var(--rec); transition: all 180ms ease; }
+.shutter.photo .dot { background: var(--fg); }
+.shutter.recording .dot { min-width: 20px; min-height: 20px; border-radius: 0; }
+
+.meter { min-height: 14px; }
+.meter > box { min-width: 5px; border: 1px solid var(--hair); }
+.meter > box.on { background: var(--fg); }
+.meter.muted { opacity: 0.35; }
+
+.timer { color: var(--dim); min-width: 50px; }
+.timer.live { color: var(--fg); font-weight: bold; }
+
+/* Playback bar */
+scale { padding: 0; min-width: 120px; }
+scale trough { min-height: 6px; border: 1px solid var(--hair); background: var(--bg); border-radius: 0; }
+scale highlight { background: none; border: none; min-height: 0; }
+scale slider {
+  min-width: 12px; min-height: 16px; margin: -6px 0; background: var(--fg); border: 1px solid var(--bg);
+  border-radius: 0; box-shadow: none;
+}
+
+/* Filmstrip */
+.strip { border-top: 1px solid var(--hair); }
+.strip-head { min-height: 28px; padding: 0 16px; border-bottom: 1px solid var(--hair); color: var(--dim); }
+.strip-head .title { color: var(--fg); font-weight: bold; }
+.link { min-height: 0; padding: 0; border: none; background: none; color: var(--dim); }
+.link label { text-decoration: underline; }
+.link:hover { background: none; color: var(--fg); }
+.thumbs { padding: 10px 16px 12px; }
+.empty { color: var(--dim); }
+.thumb {
+  min-width: 140px; min-height: 79px; padding: 0; background: #000000; border: 1px solid var(--hair);
+}
+.thumb:hover { background: #000000; box-shadow: 3px 3px 0 var(--shadow); }
+.thumb .tag {
+  padding: 1px 5px; background: var(--bg); color: var(--fg); font-size: 11px;
+  border-top: 1px solid var(--hair); border-right: 1px solid var(--hair);
+}
+.thumb.sel { outline: 3px solid var(--fg); outline-offset: -3px; }
+.thumb.sel .tag { background: var(--fg); color: var(--bg); }
+scrollbar { background: none; border: none; }
+scrollbar slider { min-height: 4px; min-width: 4px; border-radius: 0; background: var(--fg); border: none; }
+
+.toast { padding: 6px 12px; background: var(--fg); color: var(--bg); margin-bottom: 140px; }
+
+/* Floating camera */
+.float-frame { border: 2px solid var(--hair); background: #000000; box-shadow: 4px 4px 0 var(--shadow); margin: 0 6px 6px 0; }
+/* Zoom ×2 on the floating camera: GTK scales the picture around its centre;
+   the frame clips it, so it shows the middle of the shot. */
+.float-frame picture.zoom2 { transform: scale(2); }

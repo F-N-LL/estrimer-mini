@@ -1,0 +1,18 @@
+[package]
+name = "grabadora"
+version = "0.1.0"
+edition = "2024"
+description = "Tiny camera, photo and screen recorder for Wayland with a floating webcam, GPU-encoded AV1"
+license = "MIT"
+repository = "https://github.com/F-N-LL/grabadora"
+
+[dependencies]
+gst = { version = "0.25.4", package = "gstreamer" }
+gst_video = { version = "0.25.4", package = "gstreamer-video" }
+gtk = { version = "0.11.5", package = "gtk4", features = ["v4_20"] }
+gtk4-layer-shell = "0.9.0"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

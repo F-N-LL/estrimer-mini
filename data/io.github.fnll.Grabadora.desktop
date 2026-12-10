@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Grabadora
+GenericName=Webcam recorder
+Comment=Grábate con la webcam, haz fotos o graba la pantalla
+Exec=grabadora
+Icon=io.github.fnll.Grabadora
+Terminal=false
+Categories=AudioVideo;Video;Recorder;
+Keywords=webcam;cámara;camara;vídeo;video;grabar;record;foto;photo booth;pantalla;screen;screencast;stream;
+StartupWMClass=io.github.fnll.Grabadora
