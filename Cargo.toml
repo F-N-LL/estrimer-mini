@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "Tiny camera, photo and screen recorder for Wayland with a floating webcam, GPU-encoded AV1"
 license = "MIT"
-repository = "https://github.com/F-N-LL/grabadora"
+repository = "https://github.com/F-N-LL/estrimer-mini"
 
 [dependencies]
 gst = { version = "0.25.4", package = "gstreamer" }
