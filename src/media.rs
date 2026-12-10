@@ -168,10 +168,11 @@ impl CamPipeline {
         }
         if let Some(mic) = c.mic {
             d += &format!(
-                "pulsesrc name=mic device={m} mute={mute} ! audioconvert ! level name=level interval=60000000 \
+                "pulsesrc name=mic device={m} mute={mute} ! audioconvert ! {voice}level name=level interval=60000000 \
                  ! tee name=a a. ! queue leaky=downstream ! fakesink sync=false async=false ",
                 m = esc(mic),
-                mute = !c.mic_on
+                mute = !c.mic_on,
+                voice = voice_chain()
             );
         }
         if let Some(out) = c.record_to {
@@ -215,6 +216,19 @@ impl CamPipeline {
             m.set_property("mute", !on);
         }
     }
+}
+
+/// Voice clean-up for the microphone: mono, high-pass, strong noise suppression and
+/// an adaptive digital gain with a limiter, so a quiet or hot laptop mic ends up at a
+/// steady level without clipping. Empty when webrtcdsp is missing.
+fn voice_chain() -> &'static str {
+    if !has("webrtcdsp") {
+        return "";
+    }
+    "audioresample ! audio/x-raw,format=S16LE,rate=48000,channels=1 \
+     ! webrtcdsp echo-cancel=false noise-suppression-level=high high-pass-filter=true \
+       gain-control=true gain-control-mode=adaptive-digital target-level-dbfs=3 \
+       compression-gain-db=12 limiter=true ! audioconvert ! "
 }
 
 /// Peak level (0..1) from a `level` element message.

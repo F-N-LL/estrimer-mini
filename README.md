@@ -9,6 +9,8 @@ Macintosh Retro look that follows the system light/dark setting.
 </p>
 
 - **Vídeo**: camera + microphone, AV1 encoded on the GPU (VA-API) with Opus, in MP4.
+  The mic goes through WebRTC voice processing (noise suppression, high-pass,
+  automatic gain with a limiter).
 - **Foto**: a PNG of the preview.
 - **Pantalla**: the window hides and the screen is recorded with `wf-recorder`
   (AV1 on the GPU, VP8/WebM fallback). Launch `grabadora` again to stop.
