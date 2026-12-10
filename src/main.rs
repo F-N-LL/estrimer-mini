@@ -1,4 +1,4 @@
-//! Grabadora: record yourself (camera, photo or screen) with a floating camera
+//! Estrimer Mini: record yourself (camera, photo or screen) with a floating camera
 //! for screencasts. GTK4 + GStreamer; video is AV1 encoded on the GPU (VA-API).
 mod media;
 
@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-const APP_ID: &str = "io.github.fnll.Grabadora";
+const APP_ID: &str = "io.github.fnll.EstrimerMini";
 const FLOAT_SIZES: [i32; 3] = [240, 320, 480];
 
 #[derive(Clone, Copy, PartialEq)]
@@ -41,7 +41,7 @@ struct Prefs {
 }
 
 fn prefs_path() -> PathBuf {
-    glib::user_config_dir().join("grabadora").join("prefs")
+    glib::user_config_dir().join("estrimer-mini").join("prefs")
 }
 
 impl Prefs {
@@ -103,7 +103,7 @@ fn videos_dir() -> PathBuf {
     let base = glib::user_special_dir(glib::UserDirectory::Videos)
         .filter(|p| *p != glib::home_dir())
         .unwrap_or_else(|| glib::home_dir().join("Videos"));
-    let dir = base.join("Grabadora");
+    let dir = base.join("Estrimer Mini");
     let _ = std::fs::create_dir_all(&dir);
     dir
 }
@@ -162,7 +162,7 @@ fn fmt_time(s: f64) -> String {
 }
 
 fn notify(body: &str) {
-    let _ = std::process::Command::new("notify-send").args(["-a", "Grabadora", "Grabadora", body]).spawn();
+    let _ = std::process::Command::new("notify-send").args(["-a", "Estrimer Mini", "Estrimer Mini", body]).spawn();
 }
 
 /* ---------- state ---------- */
@@ -284,7 +284,7 @@ fn row(children: &[&gtk::Widget]) -> gtk::Box {
 fn build(app: &gtk::Application) -> U {
     let window = gtk::ApplicationWindow::builder()
         .application(app)
-        .title("Grabadora")
+        .title("Estrimer Mini")
         .default_width(1120)
         .default_height(780)
         .build();
@@ -294,7 +294,7 @@ fn build(app: &gtk::Application) -> U {
     let tb = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     tb.add_css_class("titlebar");
     for (i, w) in [gtk::Box::new(gtk::Orientation::Horizontal, 0).upcast::<gtk::Widget>(),
-                   gtk::Label::new(Some("Grabadora")).upcast(),
+                   gtk::Label::new(Some("Estrimer Mini")).upcast(),
                    gtk::Box::new(gtk::Orientation::Horizontal, 0).upcast()].into_iter().enumerate() {
         if i != 1 {
             w.add_css_class("stripes");
@@ -515,7 +515,7 @@ fn build(app: &gtk::Application) -> U {
     if gtk4_layer_shell::is_supported() {
         float_win.init_layer_shell();
         float_win.set_layer(Layer::Overlay);
-        float_win.set_namespace(Some("grabadora"));
+        float_win.set_namespace(Some("estrimer-mini"));
         float_win.set_keyboard_mode(KeyboardMode::None);
         float_win.set_anchor(Edge::Top, true);
         float_win.set_anchor(Edge::Left, true);
@@ -917,7 +917,7 @@ fn finish_camera_recording(u: &U) {
     let dest = final_path("Grabación", "mp4");
     let saved = std::fs::rename(&tmp, &dest).is_ok() && std::fs::metadata(&dest).map(|m| m.len() > 1024).unwrap_or(false);
     if saved {
-        toast(u, "Guardado en Vídeos/Grabadora");
+        toast(u, "Guardado en Vídeos/Estrimer Mini");
     } else {
         let _ = std::fs::remove_file(&tmp);
         let _ = std::fs::remove_file(&dest);
@@ -950,7 +950,7 @@ fn take_photo(u: &U) {
         Some(bytes) => {
             let dest = final_path("Foto", "png");
             if std::fs::write(&dest, bytes).is_ok() {
-                toast(u, "Guardado en Vídeos/Grabadora");
+                toast(u, "Guardado en Vídeos/Estrimer Mini");
                 refresh(u);
             } else {
                 toast(u, "No se pudo guardar la foto");
@@ -1013,7 +1013,7 @@ fn stop_screen_recording(u: &U, rec: ScreenRec) {
         let ext = tmp.as_ref().and_then(|t| t.extension()).and_then(|e| e.to_str()).unwrap_or("mp4").to_string();
         let dest = final_path("Grabación de pantalla", &ext);
         match tmp.map(|t| std::fs::rename(&t, &dest)) {
-            Some(Ok(())) => toast(&u, "Guardado en Vídeos/Grabadora"),
+            Some(Ok(())) => toast(&u, "Guardado en Vídeos/Estrimer Mini"),
             _ => toast(&u, "No se pudo guardar la grabación"),
         }
         start_camera(&u, None);
@@ -1024,7 +1024,7 @@ fn stop_screen_recording(u: &U, rec: ScreenRec) {
 /* ---------- library ---------- */
 
 fn thumb_cache(name: &str, mtime: u64) -> PathBuf {
-    let dir = glib::user_cache_dir().join("grabadora");
+    let dir = glib::user_cache_dir().join("estrimer-mini");
     let _ = std::fs::create_dir_all(&dir);
     let key = glib::compute_checksum_for_string(glib::ChecksumType::Md5, &format!("{name}{mtime}")).unwrap();
     dir.join(key.as_str())

@@ -28,11 +28,11 @@ fn provider_devices(provider: &str) -> Vec<gst::Device> {
     p.devices().into_iter().collect()
 }
 
-/// Path of the stand-in camera (GRABADORA_TEST_CAMERA=1): colour bars, no webcam needed.
+/// Path of the stand-in camera (ESTRIMER_TEST_CAMERA=1): colour bars, no webcam needed.
 const TEST_CAMERA: &str = "test";
 
 pub fn cameras() -> Vec<Camera> {
-    if std::env::var_os("GRABADORA_TEST_CAMERA").is_some() {
+    if std::env::var_os("ESTRIMER_TEST_CAMERA").is_some() {
         return vec![Camera { label: "Test pattern".into(), path: TEST_CAMERA.into(), caps: gst::Caps::new_any() }];
     }
     provider_devices("v4l2deviceprovider")

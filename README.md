@@ -1,10 +1,10 @@
-# Grabadora
+# Estrimer Mini
 
 A tiny camera, photo and screen recorder for Wayland, in a black-and-white
 Macintosh Retro look that follows the system light/dark setting.
 
 <p align="center">
-  <img src="screenshots/light.png" width="49%" alt="Grabadora in light mode: camera preview, mode buttons, record button and filmstrip">
+  <img src="screenshots/light.png" width="49%" alt="Estrimer Mini in light mode: camera preview, mode buttons, record button and filmstrip">
   <img src="screenshots/dark.png" width="49%" alt="The same window in dark mode">
 </p>
 
@@ -13,7 +13,7 @@ Macintosh Retro look that follows the system light/dark setting.
   automatic gain with a limiter).
 - **Foto**: a PNG of the preview.
 - **Pantalla**: the window hides and the screen is recorded with `wf-recorder`
-  (AV1 on the GPU, VP8/WebM fallback). Launch `grabadora` again to stop.
+  (AV1 on the GPU, VP8/WebM fallback). Launch `estrimer-mini` again to stop.
 - **Flotante**: the camera floats above every window (a layer-shell overlay),
   so it shows up in screen recordings, for screencasts and streaming. Drag it
   to move it, scroll or double-click to resize. The button cycles
@@ -24,7 +24,7 @@ Macintosh Retro look that follows the system light/dark setting.
   3 s countdown, mic level meter, and a filmstrip to play, reveal or trash
   recordings.
 
-Recordings go to `~/Videos/Grabadora` (your XDG videos folder). The interface
+Recordings go to `~/Videos/Estrimer Mini` (your XDG videos folder). The interface
 is in Spanish.
 
 ## Why it is light
@@ -71,12 +71,12 @@ sudo dnf install gtk4-devel gtk4-layer-shell-devel gstreamer1-devel \
 ```
 
 Builds a release binary and installs it to `~/.local/bin`, with a desktop entry
-and icon. A compositor key binding that runs `grabadora` both opens the window
+and icon. A compositor key binding that runs `estrimer-mini` both opens the window
 and stops a screen recording.
 
 ## Test camera
 
-`GRABADORA_TEST_CAMERA=1 grabadora` replaces the webcam with colour bars (the
+`ESTRIMER_TEST_CAMERA=1 estrimer-mini` replaces the webcam with colour bars (the
 screenshots above were taken that way).
 
 ## License
