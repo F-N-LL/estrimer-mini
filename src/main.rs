@@ -754,6 +754,63 @@ fn remember_ctrl(u: &U, id: u32, value: Option<i32>) {
     st.prefs.save();
 }
 
+/// Exposure is automatic until Auto is turned off; only then does the slider work.
+/// The slider is logarithmic (each step changes brightness by the same amount)
+/// and shows the shutter time.
+fn exposure_row(u: &U, grid: &gtk::Grid, row: i32, c: &media::Ctrl, path: &str, manual: bool) {
+    let (lo, hi) = (c.min.max(1) as f64, c.max as f64);
+    let to_pos = move |v: i32| ((v as f64).max(lo) / lo).ln() / (hi / lo).ln();
+    let to_val = move |p: f64| (lo * (hi / lo).powf(p)).round() as i32;
+    let show = |l: &gtk::Label, manual: bool, v: i32| {
+        l.set_label(&if manual { format!("1/{:.0} s", 10000.0 / v as f64) } else { "auto".into() })
+    };
+    let label = gtk::Label::new(Some(c.label));
+    label.set_xalign(0.0);
+    let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.01);
+    scale.set_draw_value(false);
+    scale.set_size_request(200, -1);
+    scale.set_value(to_pos(c.value));
+    scale.set_sensitive(manual);
+    let value = gtk::Label::new(None);
+    value.add_css_class("timer");
+    value.set_width_chars(9);
+    value.set_xalign(1.0);
+    show(&value, manual, c.value);
+    let auto = button("Auto", "Exposición automática; desactívala para fijarla a mano");
+    set_on(&auto, !manual);
+    grid.attach(&label, 0, row, 1, 1);
+    grid.attach(&scale, 1, row, 1, 1);
+    grid.attach(&value, 2, row, 1, 1);
+    grid.attach(&auto, 3, row, 1, 1);
+    {
+        let (weak, path, value) = (Rc::downgrade(u), path.to_string(), value.clone());
+        scale.connect_value_changed(move |s| {
+            let Some(u) = weak.upgrade() else { return };
+            let v = to_val(s.value());
+            media::set_control(&path, media::EXPOSURE, v);
+            remember_ctrl(&u, media::EXPOSURE, Some(v));
+            show(&value, true, v);
+        });
+    }
+    let (weak, path) = (Rc::downgrade(u), path.to_string());
+    auto.connect_clicked(move |b| {
+        let Some(u) = weak.upgrade() else { return };
+        let to_manual = b.has_css_class("on");
+        if to_manual {
+            let v = to_val(scale.value());
+            media::set_control(&path, media::EXPOSURE, v);
+            remember_ctrl(&u, media::EXPOSURE, Some(v));
+            show(&value, true, v);
+        } else {
+            media::auto_exposure(&path);
+            remember_ctrl(&u, media::EXPOSURE, None);
+            show(&value, false, 0);
+        }
+        scale.set_sensitive(to_manual);
+        set_on(b, !to_manual);
+    });
+}
+
 fn fill_cam_settings(u: &U) {
     while let Some(c) = u.cam_set.first_child() {
         u.cam_set.remove(&c);
@@ -768,6 +825,10 @@ fn fill_cam_settings(u: &U) {
     grid.set_row_spacing(8);
     grid.set_column_spacing(10);
     for (i, c) in ctrls.iter().enumerate() {
+        if c.id == media::EXPOSURE {
+            exposure_row(u, &grid, i as i32, c, &path, manual_exposure);
+            continue;
+        }
         let label = gtk::Label::new(Some(c.label));
         label.set_xalign(0.0);
         let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, c.min as f64, c.max as f64, c.step as f64);
@@ -776,28 +837,12 @@ fn fill_cam_settings(u: &U) {
         scale.set_value(c.value as f64);
         grid.attach(&label, 0, i as i32, 1, 1);
         grid.attach(&scale, 1, i as i32, 1, 1);
-        let auto = (c.id == media::EXPOSURE).then(|| {
-            let b = button("Auto", "Exposición automática");
-            set_on(&b, !manual_exposure);
-            grid.attach(&b, 2, i as i32, 1, 1);
-            let (weak, path) = (Rc::downgrade(u), path.clone());
-            b.connect_clicked(move |b| {
-                let Some(u) = weak.upgrade() else { return };
-                media::auto_exposure(&path);
-                remember_ctrl(&u, media::EXPOSURE, None);
-                set_on(b, true);
-            });
-            b
-        });
         let (weak, path, id) = (Rc::downgrade(u), path.clone(), c.id);
         scale.connect_value_changed(move |s| {
             let Some(u) = weak.upgrade() else { return };
             let v = s.value().round() as i32;
             media::set_control(&path, id, v);
             remember_ctrl(&u, id, Some(v));
-            if let Some(b) = &auto {
-                set_on(b, false);
-            }
         });
     }
     u.cam_set.append(&grid);
