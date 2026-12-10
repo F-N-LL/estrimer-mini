@@ -777,6 +777,7 @@ fn exposure_row(u: &U, grid: &gtk::Grid, row: i32, c: &media::Ctrl, path: &str, 
     value.set_xalign(1.0);
     show(&value, manual, c.value);
     let auto = button("Auto", "Exposición automática; desactívala para fijarla a mano");
+    scale.set_tooltip_text(Some("Más de 1/30 s aclara con poca luz pero baja los fotogramas por segundo"));
     set_on(&auto, !manual);
     grid.attach(&label, 0, row, 1, 1);
     grid.attach(&scale, 1, row, 1, 1);

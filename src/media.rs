@@ -340,11 +340,10 @@ impl ScreenRec {
 const BRIGHTNESS: u32 = 0x0098_0900;
 const CONTRAST: u32 = 0x0098_0901;
 const SATURATION: u32 = 0x0098_0902;
+const GAMMA: u32 = 0x0098_0910;
 pub const EXPOSURE: u32 = 0x009a_0902;
 const AUTO_EXPOSURE: u32 = 0x009a_0901;
 const AUTO_EXPOSURE_MANUAL: i32 = 1;
-/// Longer than 1/30 s (in 100 µs units) would drop the frame rate.
-const EXPOSURE_MAX: i32 = 333;
 
 const VIDIOC_G_CTRL: u64 = 0xc008_561b;
 const VIDIOC_S_CTRL: u64 = 0xc008_561c;
@@ -404,18 +403,18 @@ fn write_ctrl(f: &std::fs::File, id: u32, value: i32) -> bool {
     ioctl(f, VIDIOC_S_CTRL, &mut Control { id, value })
 }
 
-/// Brightness, contrast, saturation and exposure, for those the camera has.
+/// Brightness, contrast, gamma, saturation and exposure, for those the camera has.
 /// Set straight on the sensor, so they cost nothing per frame.
 pub fn controls(path: &str) -> Vec<Ctrl> {
     let Some(f) = open_dev(path) else { return Vec::new() };
-    [(BRIGHTNESS, "Brillo"), (CONTRAST, "Contraste"), (SATURATION, "Saturación"), (EXPOSURE, "Exposición")]
+    [(BRIGHTNESS, "Brillo"), (CONTRAST, "Contraste"), (GAMMA, "Gamma"), (SATURATION, "Saturación"), (EXPOSURE, "Exposición")]
         .into_iter()
         .filter_map(|(id, label)| {
             let q = query(&f, id)?;
             let mut c = Control { id, value: q.default_value };
             ioctl(&f, VIDIOC_G_CTRL, &mut c);
-            let max = if id == EXPOSURE { q.maximum.min(EXPOSURE_MAX).max(q.minimum) } else { q.maximum };
-            Some(Ctrl { id, label, min: q.minimum, max, step: q.step.max(1), default: q.default_value, value: c.value.clamp(q.minimum, max) })
+            let (min, max) = (q.minimum, q.maximum);
+            Some(Ctrl { id, label, min, max, step: q.step.max(1), default: q.default_value, value: c.value.clamp(min, max) })
         })
         .collect()
 }

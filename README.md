@@ -20,7 +20,7 @@ Macintosh Retro look that follows the system light/dark setting.
   on → zoom ×2 (centre of the shot) → off.
 
   <img src="screenshots/floating.png" width="320" alt="The floating camera: a framed picture with a hard shadow">
-- **Ajustes**: brightness, contrast, saturation and exposure, set on the camera
+- **Ajustes**: brightness, contrast, gamma, saturation and exposure, set on the camera
   itself (V4L2), so they cost nothing per frame and are remembered.
 - Camera and microphone pickers (infrared sensors hidden), 720p/1080p, mirror,
   3 s countdown, mic level meter, and a filmstrip to play, reveal or trash
