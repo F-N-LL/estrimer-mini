@@ -28,7 +28,13 @@ fn provider_devices(provider: &str) -> Vec<gst::Device> {
     p.devices().into_iter().collect()
 }
 
+/// Path of the stand-in camera (GRABADORA_TEST_CAMERA=1): colour bars, no webcam needed.
+const TEST_CAMERA: &str = "test";
+
 pub fn cameras() -> Vec<Camera> {
+    if std::env::var_os("GRABADORA_TEST_CAMERA").is_some() {
+        return vec![Camera { label: "Test pattern".into(), path: TEST_CAMERA.into(), caps: gst::Caps::new_any() }];
+    }
     provider_devices("v4l2deviceprovider")
         .into_iter()
         .filter(|d| d.has_classes("Video/Source"))
@@ -120,7 +126,16 @@ fn esc(s: &str) -> String {
 
 impl CamPipeline {
     pub fn build(c: &CamConfig) -> Result<Self, String> {
-        let (caps, jpeg) = pick_caps(&c.camera.caps, c.height);
+        let (caps, jpeg) = if c.camera.path == TEST_CAMERA {
+            (format!("video/x-raw,width={},height={},framerate=30/1", c.height * 16 / 9, c.height), false)
+        } else {
+            pick_caps(&c.camera.caps, c.height)
+        };
+        let source = if c.camera.path == TEST_CAMERA {
+            "videotestsrc is-live=true pattern=smpte".to_string()
+        } else {
+            format!("v4l2src device={}", esc(&c.camera.path))
+        };
         let hw = has("vajpegdec") && has("vapostproc");
         let dec = match (jpeg, hw) {
             (true, true) => "vajpegdec",
@@ -141,9 +156,8 @@ impl CamPipeline {
             }
         };
         let mut d = format!(
-            "v4l2src device={dev} ! {caps} ! {dec} ! tee name=t \
+            "{source} ! {caps} ! {dec} ! tee name=t \
              t. ! queue leaky=downstream max-size-buffers=1 ! {p} ! gtk4paintablesink name=view sync=false ",
-            dev = esc(&c.camera.path),
             p = preview("flip", pw, ph)
         );
         if c.floating {
@@ -163,7 +177,9 @@ impl CamPipeline {
         if let Some(out) = c.record_to {
             let bitrate = if c.height >= 1080 { 8000 } else { 4000 };
             let enc = if has("vaav1enc") {
-                let feed = if hw && jpeg { "" } else { "videoconvert ! video/x-raw,format=NV12 ! " };
+                // Frames from RAM go through vapostproc: fed directly as NV12, the AV1
+                // encoder leaves the bottom rows green.
+                let feed = if hw && jpeg { "" } else if has("vapostproc") { "videoconvert ! vapostproc ! video/x-raw(memory:VAMemory),format=NV12 ! " } else { "videoconvert ! video/x-raw,format=NV12 ! " };
                 format!("{feed}vaav1enc rate-control=vbr bitrate={bitrate} target-usage=6 key-int-max=60 ! av1parse")
             } else {
                 format!("videoconvert ! openh264enc bitrate={} complexity=low ! h264parse", bitrate * 1000)

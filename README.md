@@ -3,6 +3,11 @@
 A tiny camera, photo and screen recorder for Wayland, in a black-and-white
 Macintosh Retro look that follows the system light/dark setting.
 
+<p align="center">
+  <img src="screenshots/light.png" width="49%" alt="Grabadora in light mode: camera preview, mode buttons, record button and filmstrip">
+  <img src="screenshots/dark.png" width="49%" alt="The same window in dark mode">
+</p>
+
 - **Vídeo**: camera + microphone, AV1 encoded on the GPU (VA-API) with Opus, in MP4.
 - **Foto**: a PNG of the preview.
 - **Pantalla**: the window hides and the screen is recorded with `wf-recorder`
@@ -11,6 +16,8 @@ Macintosh Retro look that follows the system light/dark setting.
   so it shows up in screen recordings, for screencasts and streaming. Drag it
   to move it, scroll or double-click to resize. The button cycles
   on → zoom ×2 (centre of the shot) → off.
+
+  <img src="screenshots/floating.png" width="320" alt="The floating camera: a framed picture with a hard shadow">
 - Camera and microphone pickers (infrared sensors hidden), 720p/1080p, mirror,
   3 s countdown, mic level meter, and a filmstrip to play, reveal or trash
   recordings.
@@ -64,6 +71,11 @@ sudo dnf install gtk4-devel gtk4-layer-shell-devel gstreamer1-devel \
 Builds a release binary and installs it to `~/.local/bin`, with a desktop entry
 and icon. A compositor key binding that runs `grabadora` both opens the window
 and stops a screen recording.
+
+## Test camera
+
+`GRABADORA_TEST_CAMERA=1 grabadora` replaces the webcam with colour bars (the
+screenshots above were taken that way).
 
 ## License
 
